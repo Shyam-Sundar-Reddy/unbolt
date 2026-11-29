@@ -547,6 +547,54 @@ dropped — never silently misconverted:
   magic byte) raises `InvalidConfluentEnvelopeError` rather than a
   best-effort decode.
 
+## Schema Registry client (`unbolt.avro.registry`, Phase 11, third and final slice)
+
+- **A minimal, deliberately narrow REST client**:
+  `register_schema()`/`fetch_schema_by_id()`/`fetch_latest_schema()`
+  (push/pull by subject or ID) and `check_compatibility()` (asks the
+  registry's own compatibility API about a candidate schema) - not a
+  general-purpose Schema Registry SDK. Every function takes an
+  already-constructed `httpx.Client` as its first argument
+  (dependency injection) rather than owning one - base URL, auth,
+  timeout, and retry policy are entirely the caller's concern. `httpx`
+  (not `confluent-kafka`, which would pull in `librdkafka` for a
+  REST-only need) lives behind the same `[avro]` extra `avro.wire`
+  already uses, and the same `dev`-extra dual-listing precedent
+  `fastmcp`/`fastavro` already set.
+- **`cross_check_compatibility()`** runs decision 0011's own
+  structural `classify_compatibility()`/`satisfies_mode()` against the
+  same two DSL shapes the registry is asked about, and reports both
+  verdicts side by side plus whether they agree - a disagreement is
+  surfaced as a real fact, never silently resolved either way (the
+  registry's own compatibility rules are Avro's *tagged*-field rules;
+  unbolt's are *positional* - two different, real comparisons over the
+  same change, not the same question asked twice).
+- Every REST call that fails (non-2xx response, or the transport
+  itself failing - connection refused, timeout, DNS) raises
+  `SchemaRegistryError`, wrapping the underlying `httpx` exception
+  rather than leaking it past this module's interface.
+- Tested entirely via `httpx.MockTransport` - no real registry or
+  network access needed to exercise this module at all, in CI or
+  otherwise.
+- **`.avsc` → `Dsl` (the reverse of schema emission) was considered
+  and explicitly declined**, not silently dropped: a generic Avro
+  schema carries none of a COBOL field's PIC/USAGE/sign-placement/
+  byte-offset facts, so this could only ever round-trip schemas
+  unbolt itself emitted, by re-parsing the human-readable `"doc"`
+  strings schema emission writes - a fragile mini-parser for text
+  that was never designed to be machine-read back. Asked explicitly
+  (not assumed) once Phase 11's other three pieces (schema emission,
+  wire format, registry client) were already built and the real
+  shape of this limitation was concrete, not hypothetical - the
+  answer was to treat those three as Phase 11's real, complete
+  deliverable rather than build a lossy reverse conversion with no
+  concrete consumer driving its exact scope.
+- Not yet built, and no longer planned as part of this phase: Kafka
+  topic production/consumption (always out of scope, per goal.md §7 -
+  only Schema-Registry compatibility checking was ever in), and CLI/
+  MCP wiring for any of Phase 11's three pieces (same precedent as
+  every decoder slice - library-only for now).
+
 ## Performance
 
 - No CI regression budget yet (`docs/performance.md` explains why: the

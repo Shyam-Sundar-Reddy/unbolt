@@ -84,3 +84,10 @@ class InvalidConfluentEnvelopeError(UnboltError):
     """Confluent wire-format bytes are too short to hold the 5-byte
     header (1 magic byte + 4-byte schema ID), or the magic byte isn't
     0x00 - never decoded on a best-effort basis."""
+
+
+class SchemaRegistryError(UnboltError):
+    """A Schema Registry REST call failed (non-2xx response, or the
+    transport itself raised) - wraps the underlying httpx exception so
+    every error this project raises stays rooted at UnboltError,
+    rather than leaking a third-party exception type to callers."""

@@ -561,6 +561,39 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   actual `generate_avro_schema()` output (nested groups + `OCCURS`,
   and a decimal field), confirming the two Phase 11 slices actually
   compose.
+- Phase 11, third and final slice: Schema Registry client
+  (`unbolt.avro.registry`) - `register_schema()`/`fetch_schema_by_id()`/
+  `fetch_latest_schema()` (push/pull by subject or ID) and
+  `check_compatibility()` (the registry's own compatibility API), plus
+  `cross_check_compatibility()` tying this to Phase 9: runs decision
+  0011's own `classify_compatibility()`/`satisfies_mode()` against the
+  same two DSL shapes the registry is asked about, and reports both
+  verdicts side by side with whether they agree - never collapsed into
+  one boolean, since the registry's own rules are Avro's tagged-field
+  rules while unbolt's are positional, two different, real comparisons.
+  Every function takes an already-constructed `httpx.Client`
+  (dependency injection) rather than owning one, leaving base URL/
+  auth/timeout/retry entirely to the caller - this is also what makes
+  the module trivially testable via `httpx.MockTransport`, no real
+  registry or network needed anywhere in its test suite. `httpx`
+  (deliberately not `confluent-kafka`, which would pull in
+  `librdkafka` for a REST-only need) joins `fastavro` behind the
+  `[avro]` extra and in `dev`. Every REST failure (non-2xx response,
+  or the transport itself failing) raises the new
+  `SchemaRegistryError`, wrapping the underlying `httpx` exception -
+  every error this project raises stays rooted at `UnboltError`.
+  `.avsc` → `Dsl` (the reverse of schema emission, part of this
+  phase's original scope sketch) was considered and explicitly
+  declined after asking - a generic Avro schema carries none of a
+  COBOL field's PIC/USAGE/sign-placement/byte-offset facts, so it
+  could only ever round-trip schemas unbolt itself emitted, by
+  re-parsing the human-readable `"doc"` strings schema emission
+  writes, with no concrete consumer driving its exact scope; schema
+  emission + wire format + registry client is Phase 11's real,
+  complete deliverable. **Phase 11 is now complete.** 10 new tests
+  (net, all additions, `tests/test_avro_registry.py`) plus 5 new
+  doctests (one per public function, via `httpx.MockTransport`). 478
+  total tests, up from 468.
 
 ## [0.1.1] - Released 2026-10-25
 
