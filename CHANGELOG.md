@@ -539,6 +539,28 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   parametrization extended to `target="avro"` against all 5 real
   fixtures. CLI/MCP wiring deferred, same precedent as every decoder
   slice.
+- Phase 11, second slice: Confluent wire-format binary encode/decode
+  (`unbolt.avro.wire.encode_confluent()`/`decode_confluent()`) - one
+  magic byte (`0x00`) + a 4-byte big-endian schema ID +
+  `fastavro`'s own schemaless binary Avro encoding (no schema
+  embedded in the payload). First Phase 11 slice to actually need
+  `fastavro` (schema emission needed none) - added to a new `[avro]`
+  extra (mirrors `[mcp]`'s `fastmcp`) and to `dev`, same dual-listing
+  `fastmcp` already has; imported unguarded at module level in
+  `avro/wire.py`, same precedent `mcp_server.py` already set for
+  `fastmcp` - nothing in core imports `avro.wire`, so schema-only
+  callers never trigger it (checked via `sys.modules`, not assumed).
+  Deliberately narrow scope: no COBOL-decoded-value-to-Avro-shaped-
+  value conversion - the caller supplies a value already shaped to
+  match the schema; that conversion is real, separate work left for a
+  later slice rather than guessed at without a concrete consumer.
+  Malformed envelopes (too short, wrong magic byte) and a non-record
+  decoded value both raise `InvalidConfluentEnvelopeError` rather
+  than a best-effort decode. 8 new tests (net, all additions,
+  `tests/test_avro_wire.py`), including two real round-trips through
+  actual `generate_avro_schema()` output (nested groups + `OCCURS`,
+  and a decimal field), confirming the two Phase 11 slices actually
+  compose.
 
 ## [0.1.1] - Released 2026-10-25
 

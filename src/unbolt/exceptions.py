@@ -78,3 +78,9 @@ class UnknownVariantError(UnboltError):
     configured variant, and the config's unknown_variant policy is
     "reject" (use "passthrough" to get a VariantSelection with
     variant_name=None and the raw bytes preserved instead)."""
+
+
+class InvalidConfluentEnvelopeError(UnboltError):
+    """Confluent wire-format bytes are too short to hold the 5-byte
+    header (1 magic byte + 4-byte schema ID), or the magic byte isn't
+    0x00 - never decoded on a best-effort basis."""

@@ -510,9 +510,42 @@ dropped — never silently misconverted:
 - Verified against the real `fixtures/*.cpy` set via
   `tests/golden_codegen/avro/<name>/<RecordName>.avsc` golden files
   (the same mechanism already used for Go/Java), and, as a one-off
-  ad hoc sanity check (not a project dependency), every generated
-  schema was confirmed to parse successfully with a real Avro schema
-  parser (`fastavro.parse_schema()`).
+  ad hoc sanity check (not a project dependency at the time), every
+  generated schema was confirmed to parse successfully with a real
+  Avro schema parser (`fastavro.parse_schema()`).
+
+## Confluent wire-format encode/decode (`unbolt.avro.wire`, Phase 11, second slice)
+
+- **`encode_confluent(schema, value, schema_id)`/`decode_confluent(data,
+  schema)`** handle only the envelope + binary Avro encoding — one
+  magic byte (`0x00`), a 4-byte big-endian schema ID, then
+  `fastavro`'s own schemaless binary encoding of the value (no schema
+  embedded in the payload). **No COBOL-decoded-value-to-Avro-shaped-
+  value conversion** — the caller supplies a `value` dict already
+  shaped to match the schema (field names, nesting, array shape all
+  as `generate_avro_schema()` would produce); that conversion (COBOL's
+  own dot-path `decode_record()` output → Avro's nested-dict shape)
+  is explicitly not this slice's job and isn't built yet.
+- **This is the first Phase 11 slice that actually needs `fastavro`**
+  (schema emission needed none) — lives behind the new `[avro]` extra
+  (mirrors `[mcp]`'s `fastmcp`), also added to `dev` so the test suite
+  can exercise it without a special install, same precedent `fastmcp`
+  already set. `avro/wire.py` imports `fastavro` unguarded at module
+  level, the same way `mcp_server.py` imports `fastmcp` unguarded —
+  nothing in core imports `avro.wire`, so installing only the base
+  package (or even `[avro]`-less schema emission) never requires it.
+- **No Schema Registry client yet** (a later slice) — `schema`/
+  `schema_id` are both explicit caller-supplied parameters; there is
+  nothing yet that could resolve an ID to a schema on its own.
+- A decoded value that isn't a record (e.g. a schema whose top-level
+  `type` isn't `"record"`) raises `InvalidConfluentEnvelopeError`
+  rather than returning whatever Python type `fastavro` happened to
+  produce — every Phase 11 schema this project emits is itself always
+  a record, so this is a defensive, explicit boundary, not a reachable
+  case from `generate_avro_schema()`'s own output.
+- A malformed envelope (too short for the 5-byte header, or a non-zero
+  magic byte) raises `InvalidConfluentEnvelopeError` rather than a
+  best-effort decode.
 
 ## Performance
 
