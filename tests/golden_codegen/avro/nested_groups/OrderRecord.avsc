@@ -1,0 +1,58 @@
+{
+  "fields": [
+    {
+      "doc": "offset=0, byte_size=16",
+      "name": "OrderHeader",
+      "type": {
+        "fields": [
+          {
+            "doc": "COBOL PIC 9(8), offset=0, byte_size=8",
+            "name": "OrderId",
+            "type": "int"
+          },
+          {
+            "doc": "offset=8, byte_size=8",
+            "name": "OrderDate",
+            "type": {
+              "fields": [
+                {
+                  "doc": "COBOL PIC 9(4), offset=8, byte_size=4",
+                  "name": "OrderYear",
+                  "type": "int"
+                },
+                {
+                  "doc": "COBOL PIC 9(2), offset=12, byte_size=2",
+                  "name": "OrderMonth",
+                  "type": "int"
+                },
+                {
+                  "doc": "COBOL PIC 9(2), offset=14, byte_size=2",
+                  "name": "OrderDay",
+                  "type": "int"
+                }
+              ],
+              "name": "OrderDate",
+              "namespace": "OrderRecord.OrderHeader",
+              "type": "record"
+            }
+          }
+        ],
+        "name": "OrderHeader",
+        "namespace": "OrderRecord",
+        "type": "record"
+      }
+    },
+    {
+      "doc": "COBOL PIC S9(7)V99, offset=16, byte_size=9",
+      "name": "OrderTotal",
+      "type": {
+        "logicalType": "decimal",
+        "precision": 9,
+        "scale": 2,
+        "type": "bytes"
+      }
+    }
+  ],
+  "name": "OrderRecord",
+  "type": "record"
+}

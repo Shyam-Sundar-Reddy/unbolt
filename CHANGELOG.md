@@ -508,6 +508,37 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `decode_record()` directly before being hardcoded, built and
   actually run inside a real `eclipse-temurin:21-jdk` JVM. 8 new tests
   (net: 9 added, 1 obsolete "BigDecimal isn't supported" test retired).
+- Phase 11, first slice: `.avsc` Avro schema emission
+  (`unbolt.avro.schema.generate_avro_schema()`, reachable via
+  `generate_code(dsl, mapping, "avro")`) - decision 0013 (goal.md §8
+  Q13, the phase's last gating question) closes in favor of Avro's
+  `decimal` logical type being independent of Go's own scaled-`int64`
+  policy: `precision`/`scale` always come straight from the DSL's own
+  `digits`/`scale` facts, regardless of what Go/Java picked for the
+  same field. Covers full construct parity in one slice (nested
+  groups, `OCCURS`, `REDEFINES` as two fields + a `"doc"` note per
+  decision 0005, alphanumeric/edited/national as `string`, `COMP-1`/
+  `COMP-2` via a forced override) - unlike the flyweight decoders'
+  8-slices-each, a schema has no runtime decode behavior to get
+  wrong, the same reason `generate_go()`/`generate_java()` were each
+  a single, un-sliced function. An oversized *plain* integer (too big
+  for Avro's native `long`) also resolves to the same `decimal`
+  logical type with `scale=0` - a valid, exact representation, not a
+  new special case. Every nested record is namespaced by its own
+  ancestor path (not including its own name), solving Avro's global
+  name-uniqueness requirement by construction rather than by a
+  separate collision check. No new runtime dependency - pure stdlib
+  `json`/`dict`, same discipline `Dsl.to_json()` already uses; every
+  generated schema ad hoc-verified against a real Avro parser
+  (`fastavro.parse_schema()`, not added as a project dependency).
+  New `mapping/avro_rules.py`, `avro/schema.py`; `generators/engine.py`
+  gained a third `target == "avro"` branch (types-emit only, not
+  decoder). 33 new tests (net): candidate-ladder tests, two engine
+  dispatch tests, 14 construct-level tests
+  (`tests/test_avro_schema.py`), and the existing golden-codegen
+  parametrization extended to `target="avro"` against all 5 real
+  fixtures. CLI/MCP wiring deferred, same precedent as every decoder
+  slice.
 
 ## [0.1.1] - Released 2026-10-25
 

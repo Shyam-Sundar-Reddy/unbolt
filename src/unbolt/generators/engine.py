@@ -36,18 +36,22 @@ def generate_code(
 ) -> dict[str, str]:
     """Returns {relative_path: file_content}.
 
-    Args: emit: "types" (plain structs/POJOs, default) or "decoder"
-            (flyweight byte-buffer accessors, ADR 0009) - two separate
-            generator outputs sharing the same dsl/mapping/overrides
-            inputs, never a replacement for one another.
+    Args: emit: "types" (plain structs/POJOs/Avro schema, default) or
+            "decoder" (flyweight byte-buffer accessors, ADR 0009, Go/
+            Java only - Avro has no decoder-equivalent in this slice)
+            - two separate generator outputs sharing the same dsl/
+            mapping/overrides inputs, never a replacement for one
+            another.
     Raises:
-        UnknownTargetError: target isn't "go" or "java".
+        UnknownTargetError: target isn't "go", "java", or "avro"
+            ("avro" only for emit="types" - see above).
         UnapprovedMappingError: a field has no override and no valid
             candidate (propagated from resolve_mapping).
         UnsupportedDecodeError: emit="decoder" and the DSL/a field is
             outside the chosen target's decoder's current slice (see
             generators.go_decoder's/generators.java_decoder's own
-            module docstrings).
+            module docstrings); or target="avro" and a root isn't a
+            group (see avro.schema's own module docstring).
     """
     resolved = resolve_mapping(mapping, overrides if overrides is not None else Overrides())
     if emit == "decoder":
@@ -63,4 +67,14 @@ def generate_code(
         return {"gen.go": generate_go(dsl, resolved)}
     if target == "java":
         return {f"{name}.java": src for name, src in generate_java(dsl, resolved).items()}
-    raise UnknownTargetError(f"unknown target {target!r}; expected 'go' or 'java'")
+    if target == "avro":
+        # Deferred import: unbolt.avro.schema imports
+        # generators.naming, and importing *any* generators submodule
+        # always runs generators/__init__.py first (which imports this
+        # module) - a module-level import here would be a genuine
+        # import cycle. Resolved only at call time, once both packages
+        # are already fully loaded.
+        from unbolt.avro.schema import generate_avro_schema
+
+        return {f"{name}.avsc": src for name, src in generate_avro_schema(dsl, resolved).items()}
+    raise UnknownTargetError(f"unknown target {target!r}; expected 'go', 'java', or 'avro'")

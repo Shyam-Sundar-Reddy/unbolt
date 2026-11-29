@@ -448,6 +448,72 @@ dropped — never silently misconverted:
   value parseability per decoded type — only `load_variant_config()`'s
   shape checks run ahead of time.
 
+## Avro schema emission (`unbolt.avro`, Phase 11, first slice)
+
+- **Schema shape only** — `generate_avro_schema()` (reachable via
+  `generate_code(dsl, mapping, "avro")`, `emit="types"` only; Avro has
+  no decoder-equivalent in this slice, so `emit="decoder"` with
+  `target="avro"` still raises `UnknownTargetError`, unchanged) emits
+  one deterministic `.avsc` JSON document per DSL root. No Confluent
+  wire-format binary encode/decode and no Schema Registry client yet
+  — both later Phase 11 slices, and the first point where a new
+  runtime dependency (`fastavro`, for binary encode/decode) would
+  actually be justified; this slice needed none (pure stdlib
+  `json`/`dict`, the same discipline `Dsl.to_json()` already uses).
+- **Decimal policy is independent of Go** (decision 0013, closing
+  goal.md §8 Q13): every decimal (`scale > 0`) field, and every plain
+  integer field too big for Avro's native `long`, resolves to the same
+  fixed candidate `"decimal"` and becomes `{"type": "bytes",
+  "logicalType": "decimal", "precision": <digits>, "scale": <scale>}`
+  — `precision`/`scale` read directly from the DSL's own
+  `FieldNode.digits`/`.scale`, never from what Go (scaled `int64`,
+  falling back to `string` past ~19 digits) or Java (`BigDecimal`)
+  happened to choose for the same field. Avro's `decimal` logical type
+  has no overflow ceiling, so there's nothing to escalate away from;
+  `scale=0` for an oversized plain integer is a valid, exact Avro
+  representation of an arbitrary-precision integer, not a special case.
+- **Full construct parity in one slice**, unlike the flyweight
+  decoders (8 slices each): a schema has no runtime decode behavior
+  to get wrong, the same reason `generate_go()`/`generate_java()` were
+  each a single, un-sliced function. Covered: nested groups → nested
+  `record` (namespaced by ancestor path — see below); `OCCURS` (leaf
+  or group) → `{"type": "array", "items": <item type>}`; alphanumeric/
+  edited/national → plain `"string"`; `REDEFINES` → an ordinary field
+  like any other, plus a `"doc"` noting which field it overlays
+  (decision 0005's own "two separate fields, not a real overlay"
+  choice, ported unchanged — a schema has nothing to dispatch at
+  decode time); `COMP-1`/`COMP-2` → taken as-is from a forced override
+  (e.g. `"float"`/`"double"`, Avro's own native names, reusing Java's
+  override vocabulary directly), no range check, same as Go/Java today.
+- **Namespacing solves Avro's global name-uniqueness requirement by
+  construction.** Avro requires every named (`record`) type within one
+  schema document to be unique by `namespace`+`name` — nesting a
+  record inside another's `fields` does *not* scope its name the way a
+  Java inner class would. Every nested record is namespaced by its own
+  ancestor path of Avro names, not including its own name (a group
+  directly under root `Rec` gets namespace `"Rec"`; one nested inside
+  that gets `"Rec.CardData"`), so every full name is unique by
+  construction (COBOL sibling names are already unique within one
+  parent) — no separate collision-detection step needed. The root
+  record itself gets no namespace.
+- **Every field gets a `"doc"`** naming its COBOL PIC (if any),
+  non-`DISPLAY` usage (if any), byte offset, and byte size — the
+  project's own stated "full field-to-rule traceability" mission,
+  cheap to add, no semantic risk. No field is ever wrapped in a
+  nullable union — a COBOL fixed-width record has no concept of an
+  absent field.
+- **Not yet wired into the CLI or MCP server** — `cli.py`'s
+  `--target` flag is still `choices=["go", "java"]`, same precedent
+  every decoder slice this session already followed (the decoders
+  were never CLI-reachable either, even after 16 slices); library-only
+  for now.
+- Verified against the real `fixtures/*.cpy` set via
+  `tests/golden_codegen/avro/<name>/<RecordName>.avsc` golden files
+  (the same mechanism already used for Go/Java), and, as a one-off
+  ad hoc sanity check (not a project dependency), every generated
+  schema was confirmed to parse successfully with a real Avro schema
+  parser (`fastavro.parse_schema()`).
+
 ## Performance
 
 - No CI regression budget yet (`docs/performance.md` explains why: the

@@ -1,0 +1,63 @@
+{
+  "fields": [
+    {
+      "doc": "COBOL PIC X(1), offset=0, byte_size=1",
+      "name": "PaymentType",
+      "type": "string"
+    },
+    {
+      "doc": "COBOL PIC S9(7)V99, offset=1, byte_size=9",
+      "name": "PaymentAmount",
+      "type": {
+        "logicalType": "decimal",
+        "precision": 9,
+        "scale": 2,
+        "type": "bytes"
+      }
+    },
+    {
+      "doc": "offset=10, byte_size=20",
+      "name": "CardData",
+      "type": {
+        "fields": [
+          {
+            "doc": "COBOL PIC X(16), offset=10, byte_size=16",
+            "name": "CardNumber",
+            "type": "string"
+          },
+          {
+            "doc": "COBOL PIC 9(4), offset=26, byte_size=4",
+            "name": "CardExp",
+            "type": "int"
+          }
+        ],
+        "name": "CardData",
+        "namespace": "PaymentRecord",
+        "type": "record"
+      }
+    },
+    {
+      "doc": "offset=10, byte_size=19, REDEFINES CARD-DATA",
+      "name": "CheckData",
+      "type": {
+        "fields": [
+          {
+            "doc": "COBOL PIC 9(10), offset=10, byte_size=10",
+            "name": "CheckNumber",
+            "type": "long"
+          },
+          {
+            "doc": "COBOL PIC 9(9), offset=20, byte_size=9",
+            "name": "BankRouting",
+            "type": "int"
+          }
+        ],
+        "name": "CheckData",
+        "namespace": "PaymentRecord",
+        "type": "record"
+      }
+    }
+  ],
+  "name": "PaymentRecord",
+  "type": "record"
+}

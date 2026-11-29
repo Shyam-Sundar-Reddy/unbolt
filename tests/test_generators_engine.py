@@ -25,6 +25,13 @@ def test_java_target_returns_one_file_per_class() -> None:
     assert set(files) == {"X.java"}
 
 
+def test_avro_target_returns_one_avsc_file_per_root() -> None:
+    dsl = _dsl("01 X.\n  05 A PIC 9(3).")
+    files = generate_code(dsl, recommend_mappings(dsl, "avro"), "avro")
+    assert set(files) == {"X.avsc"}
+    assert '"type": "int"' in files["X.avsc"]
+
+
 def test_unknown_target_raises() -> None:
     dsl = _dsl("01 X PIC 9(3).")
     with pytest.raises(UnknownTargetError):
@@ -72,3 +79,11 @@ def test_emit_decoder_propagates_out_of_scope_errors() -> None:
     dsl = _dsl("01 X PIC 9(3).")
     with pytest.raises(UnsupportedDecodeError, match="root must be a group"):
         generate_code(dsl, recommend_mappings(dsl, "go"), "go", emit="decoder")
+
+
+def test_emit_decoder_rejects_avro_target() -> None:
+    # Avro has no decoder-equivalent in this slice - emit="decoder"
+    # must not silently fall back to schema emission.
+    dsl = _dsl("01 REC.\n    05 AGE PIC S9(3).")
+    with pytest.raises(UnknownTargetError):
+        generate_code(dsl, recommend_mappings(dsl, "avro"), "avro", emit="decoder")

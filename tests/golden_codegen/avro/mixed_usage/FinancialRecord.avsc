@@ -1,0 +1,51 @@
+{
+  "fields": [
+    {
+      "doc": "COBOL PIC 9(5), COMP, offset=0, byte_size=4",
+      "name": "RecordId",
+      "type": "int"
+    },
+    {
+      "doc": "COBOL PIC S9(9), COMP-3, offset=4, byte_size=5",
+      "name": "TransactionCount",
+      "type": "int"
+    },
+    {
+      "doc": "COBOL PIC S9(9)V99, COMP-3, offset=9, byte_size=6",
+      "name": "UnitPrice",
+      "type": {
+        "logicalType": "decimal",
+        "precision": 11,
+        "scale": 2,
+        "type": "bytes"
+      }
+    },
+    {
+      "doc": "COBOL PIC S9(18), COMP, offset=15, byte_size=8",
+      "name": "LargeId",
+      "type": "long"
+    },
+    {
+      "doc": "COBOL PIC S9(20), offset=23, byte_size=20",
+      "name": "HugeValue",
+      "type": {
+        "logicalType": "decimal",
+        "precision": 20,
+        "scale": 0,
+        "type": "bytes"
+      }
+    },
+    {
+      "doc": "offset=43, byte_size=4",
+      "name": "SensorReading",
+      "type": "float"
+    },
+    {
+      "doc": "offset=47, byte_size=8",
+      "name": "PreciseReading",
+      "type": "double"
+    }
+  ],
+  "name": "FinancialRecord",
+  "type": "record"
+}

@@ -1,0 +1,26 @@
+{
+  "fields": [
+    {
+      "doc": "COBOL PIC 9(6), offset=0, byte_size=6",
+      "name": "CustomerId",
+      "type": "int"
+    },
+    {
+      "doc": "COBOL PIC S9(3), offset=6, byte_size=3",
+      "name": "CustomerAge",
+      "type": "int"
+    },
+    {
+      "doc": "COBOL PIC S9(7)V99, offset=9, byte_size=9",
+      "name": "AccountBalance",
+      "type": {
+        "logicalType": "decimal",
+        "precision": 9,
+        "scale": 2,
+        "type": "bytes"
+      }
+    }
+  ],
+  "name": "CustomerRecord",
+  "type": "record"
+}

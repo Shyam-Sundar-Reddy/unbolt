@@ -95,6 +95,14 @@ def test_decimal_field_routes_to_decimal_rules_regardless_of_usage() -> None:
     assert "uint16" not in type_names
 
 
+def test_avro_target_is_recognized_and_routes_decimal_fields_too() -> None:
+    dsl = _dsl("01 X PIC S9(7)V99 DISPLAY.")
+    report = recommend_mappings(dsl, "avro")
+    (mapping,) = report.fields
+    type_names = {c.type_name for c in mapping.candidates}
+    assert "decimal" in type_names
+
+
 def test_valid_candidate_names_excludes_invalid_and_needs_policy() -> None:
     # Regression: candidate_names() returns every status, including
     # "invalid" (e.g. Java double for a decimal field, rejected by the

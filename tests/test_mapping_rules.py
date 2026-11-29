@@ -3,6 +3,7 @@ from decimal import Decimal
 import pytest
 
 from unbolt.datatypes import TypeFacts
+from unbolt.mapping.avro_rules import avro_decimal_candidates, avro_integer_candidates
 from unbolt.mapping.go_rules import go_decimal_candidates, go_integer_candidates
 from unbolt.mapping.java_rules import java_decimal_candidates, java_integer_candidates
 
@@ -109,5 +110,47 @@ def test_java_decimal_is_always_bigdecimal_never_float() -> None:
     assert _status(candidates, "double") == "invalid"
     assert _status(candidates, "BigDecimal") == "valid"
     for c in candidates:
+        if c.status == "invalid":
+            assert "hard rule" in c.rationale
+
+
+# Avro has no unsigned types and no arbitrary-precision integer type
+# (only int/long) - unlike Go/Java, oversized plain integers also
+# converge on "decimal" (decision 0013), the exact same candidate
+# decimal fields get, just with scale=0.
+@pytest.mark.parametrize(
+    ("digits", "avro_first_valid"),
+    [
+        (9, "int"),  # PIC S9(9): fits a 32-bit int
+        (10, "long"),  # PIC S9(10): needs 64 bits
+        (18, "long"),  # PIC S9(18): still fits long
+        (19, "decimal"),  # PIC S9(19+): too big for long
+    ],
+)
+def test_avro_integer_boundary_table(digits, avro_first_valid) -> None:
+    facts = _facts(signed=True, digits=digits)
+    assert _first_valid(avro_integer_candidates(facts)) == avro_first_valid
+
+
+def test_avro_integer_too_big_for_long_falls_back_to_decimal_scale_zero() -> None:
+    facts = _facts(signed=True, digits=20)
+    candidates = avro_integer_candidates(facts)
+    assert _status(candidates, "long") == "invalid"
+    assert _status(candidates, "decimal") == "valid"
+
+
+def test_avro_decimal_is_always_the_logical_type_never_float_and_independent_of_go() -> None:
+    # decision 0013: unlike Go (scaled int64, falls back to string past
+    # ~19 digits), Avro's decimal always resolves the same way, even
+    # for a field so large Go would have to fall back to string.
+    facts = _facts(signed=True, digits=20, scale=2, byte_size=20)
+    go_candidates = go_decimal_candidates(facts)
+    assert _status(go_candidates, "string") == "valid"
+
+    avro_candidates = avro_decimal_candidates(facts)
+    assert _status(avro_candidates, "float") == "invalid"
+    assert _status(avro_candidates, "double") == "invalid"
+    assert _status(avro_candidates, "decimal") == "valid"
+    for c in avro_candidates:
         if c.status == "invalid":
             assert "hard rule" in c.rationale

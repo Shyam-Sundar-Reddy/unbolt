@@ -1,0 +1,40 @@
+{
+  "fields": [
+    {
+      "doc": "COBOL PIC 9(4), offset=0, byte_size=4",
+      "name": "WarehouseId",
+      "type": "int"
+    },
+    {
+      "doc": "COBOL PIC 9(2), offset=4, byte_size=2",
+      "name": "ItemCount",
+      "type": "int"
+    },
+    {
+      "doc": "offset=6, byte_size=14",
+      "name": "ItemTable",
+      "type": {
+        "items": {
+          "fields": [
+            {
+              "doc": "COBOL PIC X(10), offset=6, byte_size=10",
+              "name": "ItemSku",
+              "type": "string"
+            },
+            {
+              "doc": "COBOL PIC 9(4), offset=16, byte_size=4",
+              "name": "ItemQty",
+              "type": "int"
+            }
+          ],
+          "name": "ItemTable",
+          "namespace": "InventoryRecord",
+          "type": "record"
+        },
+        "type": "array"
+      }
+    }
+  ],
+  "name": "InventoryRecord",
+  "type": "record"
+}

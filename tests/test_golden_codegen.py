@@ -16,6 +16,9 @@ FIXTURE_NAMES = [p.stem for p in sorted(FIXTURES_DIR.glob("*.cpy"))]
 def _overrides_for(name: str, target: str) -> Overrides:
     if name != "mixed_usage":
         return Overrides()
+    # Avro's native primitive names are "float"/"double" - the same
+    # vocabulary Java already uses, reused directly rather than
+    # inventing a third pair of override strings.
     float_type, double_type = ("float32", "float64") if target == "go" else ("float", "double")
     reason = "best-effort IEEE754 approximation (goal.md section 5.4)"
     overrides = apply_override(
@@ -36,7 +39,7 @@ def _overrides_for(name: str, target: str) -> Overrides:
     )
 
 
-@pytest.mark.parametrize("target", ["go", "java"])
+@pytest.mark.parametrize("target", ["go", "java", "avro"])
 @pytest.mark.parametrize("name", FIXTURE_NAMES)
 def test_generated_code_matches_golden_files(name: str, target: str) -> None:
     source = (FIXTURES_DIR / f"{name}.cpy").read_text()
@@ -52,7 +55,7 @@ def test_generated_code_matches_golden_files(name: str, target: str) -> None:
         assert content == (golden_dir / rel_path).read_text()
 
 
-@pytest.mark.parametrize("target", ["go", "java"])
+@pytest.mark.parametrize("target", ["go", "java", "avro"])
 @pytest.mark.parametrize("name", FIXTURE_NAMES)
 def test_generating_twice_is_byte_identical(name: str, target: str) -> None:
     source = (FIXTURES_DIR / f"{name}.cpy").read_text()

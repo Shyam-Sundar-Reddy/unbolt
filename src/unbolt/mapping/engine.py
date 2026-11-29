@@ -13,6 +13,7 @@ from unbolt.datatypes.sizing import is_alpha_pic, is_edited_pic, is_national_pic
 from unbolt.dsl.schema import Dsl
 from unbolt.dsl.walk import walk_fields
 from unbolt.exceptions import UnknownTargetError
+from unbolt.mapping.avro_rules import avro_decimal_candidates, avro_integer_candidates
 from unbolt.mapping.float_rules import float_needs_policy_candidates
 from unbolt.mapping.go_rules import go_decimal_candidates, go_integer_candidates
 from unbolt.mapping.java_rules import java_decimal_candidates, java_integer_candidates
@@ -23,16 +24,18 @@ RULE_SET_VERSION = "0"
 _INTEGER_RULES = {
     "go": go_integer_candidates,
     "java": java_integer_candidates,
+    "avro": avro_integer_candidates,
 }
 _DECIMAL_RULES = {
     "go": go_decimal_candidates,
     "java": java_decimal_candidates,
+    "avro": avro_decimal_candidates,
 }
 
 
 def recommend_mappings(dsl: Dsl, target: str) -> MappingReport:
     if target not in _INTEGER_RULES:
-        raise UnknownTargetError(f"unknown target {target!r}; expected 'go' or 'java'")
+        raise UnknownTargetError(f"unknown target {target!r}; expected 'go', 'java', or 'avro'")
 
     integer_rule = _INTEGER_RULES[target]
     decimal_rule = _DECIMAL_RULES[target]
