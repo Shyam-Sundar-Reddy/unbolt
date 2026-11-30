@@ -30,6 +30,19 @@
         position: relative;
         font-family: var(--font-display);
       }
+      #brand-mark {
+        position: absolute;
+        right: 56px;
+        bottom: 48px;
+        width: 220px;
+        pointer-events: none;
+      }
+      #brand-mark-logo {
+        display: block;
+        width: 100%;
+        height: auto;
+        opacity: 0.82;
+      }
     </style>
   </head>
   <body>
@@ -41,6 +54,15 @@
       data-width="1920"
       data-height="1080"
     >
+      <div
+        id="brand-mark"
+        class="clip"
+        data-start="0"
+        data-duration="29"
+        data-track-index="2"
+      >
+        <img id="brand-mark-logo" src="assets/logo-wordmark-dark.svg" alt="unbolt" />
+      </div>
       <div
         id="step1-parse"
         data-composition-id="step1-parse"
