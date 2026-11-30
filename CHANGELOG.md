@@ -5,6 +5,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.0] - Released 2026-11-30
+
+Minor release: Phases 8-11 (record decoding, variant/version modeling,
+Go/Java flyweight decoders, Avro schema emission + Confluent wire
+format + Schema Registry client). All additive — no breaking changes
+to Phases 1-7's existing Go/Java type-mapping and codegen surface.
+
 ### Added
 
 - Phase 8 (local docs/phase.md), first slice: `FieldNode.offset` — every
